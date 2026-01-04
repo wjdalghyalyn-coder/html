@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Library Book Loan & Inventory System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input, button { margin: 5px; }
+        #report { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Library Book Loan & Inventory System</h1>
+
+    <h2>Add Book</h2>
+    <input id="bookId" placeholder="Book ID">
+    <input id="bookTitle" placeholder="Book Title">
+    <input id="bookCopies" placeholder="Total Copies" type="number">
+    <button onclick="addBook()">Add Book</button>
+
+    <h2>Loan / Return</h2>
+    <input id="loanId" placeholder="Book ID">
+    <button onclick="loanBook()">Loan Book</button>
+    <button onclick="returnBook()">Return Book</button>
+
+    <h2>Reports</h2>
+    <button onclick="generateReport()">Inventory Report</button>
+    <button onclick="viewLastReturned()">Last Returned Book</button>
+
+    <div id="report"></div>
+
+<script>
+let books = {}; // Map: bookId -> {title, totalCopies, availableCopies}
+let loanQueue = []; // Queue for loans
+let returnStack = []; // Stack for last returned books
+
+// Load data from localStorage
+if (localStorage.getItem('books')) {
+    books = JSON.parse(localStorage.getItem('books'));
+    loanQueue = JSON.parse(localStorage.getItem('loanQueue'));
+    returnStack = JSON.parse(localStorage.getItem('returnStack'));
+}
+
+function saveData() {
+    localStorage.setItem('books', JSON.stringify(books));
+    localStorage.setItem('loanQueue', JSON.stringify(loanQueue));
+    localStorage.setItem('returnStack', JSON.stringify(returnStack));
+}
+
+function addBook() {
+    const id = document.getElementById('bookId').value.trim();
+    const title = document.getElementById('bookTitle').value.trim();
+    const total = parseInt(document.getElementById('bookCopies').value);
+
+    if (!id || !title || isNaN(total)) { alert("Please fill all fields."); return; }
+
+    books[id] = { title: title, totalCopies: total, availableCopies: total };
+    saveData();
+    alert("Book added successfully.");
+}
+
+function loanBook() {
+    const id = document.getElementById('loanId').value.trim();
+    if (!books[id]) { alert("Book not found."); return; }
+
+    if (books[id].availableCopies <= 0) {
+        alert("No copies available. Added to loan queue.");
+        loanQueue.push(id);
+    } else {
+        books[id].availableCopies--;
+        alert(`Book '${books[id].title}' loaned successfully.`);
+    }
+    saveData();
+}
+
+function returnBook() {
+    const id = document.getElementById('loanId').value.trim();
+    if (!books[id]) { alert("Book not found."); return; }
+
+    books[id].availableCopies++;
+    returnStack.push(id);
+    alert(`Book '${books[id].title}' returned successfully.`);
+
+    // Process loan queue
+    if (loanQueue.length > 0) {
+        const queuedId = loanQueue[0];
+        if (books[queuedId].availableCopies > 0) {
+            loanQueue.shift();
+            books[queuedId].availableCopies--;
+            alert(`Queued loan processed: '${books[queuedId].title}' loaned.`);
+        }
+    }
+    saveData();
+}
+
+function generateReport() {
+    let report = "<h3>Library Inventory Report:</h3><ul>";
+    for (let id in books) {
+        const b = books[id];
+        report += `<li>Book ID: ${id}, Title: ${b.title}, Available: ${b.availableCopies}/${b.totalCopies}</li>`;
+    }
+    report += "</ul>";
+    document.getElementById('report').innerHTML = report;
+}
+
+function viewLastReturned() {
+    if (returnStack.length === 0) {
+        alert("No returned books yet.");
+        return;
+    }
+    const lastId = returnStack[returnStack.length - 1];
+    alert(`Last returned book: '${books[lastId].title}'`);
+}
+</script>
+</body>
+</html>
+
